@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>小米 · 多语种智能备考台（西语 / 日语 / 英语）</title>
+<!-- iPad / iOS 全屏独立 PWA 体验配置 -->
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="小米备考台">
+<link rel="apple-touch-icon" href="./app-icon.png">
+<link rel="icon" type="image/png" href="./app-icon.png">
+<link rel="shortcut icon" href="./app-icon.png">
+<meta name="theme-color" content="#d9480f">
+<link rel="stylesheet" href="./static/css/style.css">
+</head>
+<body>
+
+<div class="container">
+  <div class="header" style="flex-wrap: wrap; gap: 10px;">
+    <div>
+      <h2 style="margin: 0 0 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <span>✨ 小米 · 多语种智能备考台</span>
+        <span style="font-size: 12px; background: linear-gradient(135deg, #d9480f 0%, #f59f00 100%); color: #fff; padding: 3px 10px; border-radius: 14px; font-weight: 700; letter-spacing: 0.4px;">🇪🇸 西 · 🇯🇵 日 · 🇺🇸 英</span>
+      </h2>
+      <div id="offline-status-badge" style="display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 10px; border-radius:12px; border:1px solid #c8e6c9; background:#eaf5ea; color:#2e7d32; margin-top:4px;">
+        <span style="width:7px; height:7px; border-radius:50%; background:#2e7d32; display:inline-block;"></span>
+        <span id="offline-status-text">⚡️ iPad 独立离线本地库就绪</span>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <button id="top-time-tracker-pill" onclick="openTimeStatsModal()" style="background: linear-gradient(135deg, #f0f7ff 0%, #e8f2fc 100%); color: #0071e3; border: 1.5px solid #b9d9fb; border-radius: 20px; padding: 6px 14px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(0,113,227,0.1);" title="查看各板块学习时长看板">
+        <span id="time-dot-indicator" style="width: 8px; height: 8px; border-radius: 50%; background: #34c759; display: inline-block;"></span>
+        <span>⏱️ 今日学习: <strong id="top-today-time-txt">0m 00s</strong></span>
+        <span id="top-cur-mod-txt" style="font-size: 11.5px; color: #555; font-weight: normal;">(实战听写)</span>
+      </button>
+      <div style="display:inline-flex; align-items:center; gap:8px; background:#fff; padding:5px 11px; border-radius:20px; border:1.5px solid #e5e5ea; font-size:13.5px; font-weight:600;">
+        <label style="cursor:pointer;"><input type="radio" name="lang" value="es" checked onclick="refresh()"> 🇪🇸 西语</label>
+        <label style="cursor:pointer;"><input type="radio" name="lang" value="ja" onclick="refresh()"> 🇯🇵 日语</label>
+        <label style="cursor:pointer;"><input type="radio" name="lang" value="en" onclick="refresh()"> 🇺🇸 英语</label>
+      </div>
+      <button class="btn-secondary" onclick="exportData('csv')">💾 导出 CSV</button>
+      <button id="top-settings-btn" class="btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid #d2d2d7; font-weight: 600;" onclick="openAppSettingsModal()" title="配置 Gemini API Key、西语口音与数据备份">
+        <span>⚙️ 设置与备份</span>
+        <span id="top-key-status-badge" style="font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #fff3e0; color: #c5221f;">未配 Key</span>
+      </button>
+    </div>
+  </div>
+
+
+<div class="card" id="review-dashboard" style="background: linear-gradient(135deg, #ffffff 0%, #f4f8ff 100%); border-left: 4px solid var(--primary);">
+  <h3 style="border-bottom: 1px solid rgba(0,0,0,0.06); padding-bottom: 10px;">
+    <span>📅 智能备考与复习中心</span>
+    <span style="font-size: 13px; font-weight: normal; color: var(--subtext);">科学记忆算法 · 攻克中与已毕业双库分离</span>
+  </h3>
+  <div class="row" style="align-items: center; justify-content: space-between; margin-bottom: 0;">
+    <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+      <div>
+        <span style="color: var(--subtext); font-size: 14px;">今日待复习:</span>
+        <strong id="due-count" style="font-size: 22px; color: var(--danger); margin-left: 6px;">0</strong> <span style="font-size: 13px; color: var(--subtext);">词</span>
+      </div>
+      <div>
+        <span style="color: var(--subtext); font-size: 14px;">📚 攻克中:</span>
+        <strong id="active-count-txt" style="font-size: 22px; color: var(--primary); margin-left: 6px;">0</strong> <span style="font-size: 13px; color: var(--subtext);">词</span>
+      </div>
+      <div>
+        <span style="color: var(--subtext); font-size: 14px;">🏆 已毕业:</span>
+        <strong id="graduated-count-txt" style="font-size: 22px; color: #b76e00; margin-left: 6px;">0</strong> <span style="font-size: 13px; color: var(--subtext);">词</span>
+        <span id="graduated-rate-txt" style="font-size: 12px; background: #fff4d9; color: #b76e00; padding: 2px 7px; border-radius: 10px; margin-left: 4px; font-weight: 600;">0%</span>
+      </div>
+      <div>
+        <label for="daily-goal" style="color:var(--subtext);font-size:14px;">今日目标词数:</label>
+        <input id="daily-goal" type="number" min="1" max="500" value="20" style="width:72px;padding:6px;margin-left:4px;">
+        <span id="daily-progress" style="font-size:13px;color:var(--primary);margin-left:4px;">0 / 20</span>
+      </div>
+      <div id="study-summary" style="font-size:13px;color:var(--subtext);">累计正确率 0% · 今日完成 0 题</div>
+    </div>
+    <button onclick="startReview()" style="padding: 10px 22px; font-size: 15px; font-weight: 600; box-shadow: 0 4px 12px rgba(0, 113, 227, 0.25);">▶️ 开始今日复习</button>
+  </div>
+</div>
+
+
+  <div class="nav-tabs">
+    <button id="tab-test" class="tab-btn active" onclick="switchMode('test')">✍️ 实战听写 (听音辨义核心考法)</button>
+    <button id="tab-listen" class="tab-btn" onclick="switchMode('listen')">🎧 连续泛听磨耳朵</button>
+    <button id="tab-manage" class="tab-btn" onclick="switchMode('manage')">📚 攻克中词库 (<span id="active-badge">0</span>)</button>
+    <button id="tab-graduated" class="tab-btn" onclick="switchMode('graduated')" style="border: 1px solid #ffd8a8; color: #b76e00;">🏆 已掌握毕业库 (<span id="graduated-badge">0</span>)</button>
+    <button id="tab-similar" class="tab-btn" onclick="switchMode('similar')" style="border: 1px solid #d0bfff; color: #5f3dc4; font-weight: 600;">🧬 库内相似词对比 (<span id="similar-badge">0</span>组)</button>
+    <button id="tab-en-mistakes" class="tab-btn" onclick="switchMode('en-mistakes')" style="border: 1.5px solid #fcc2d7; color: #c2255c; background: #fff0f6; font-weight: 700;">📕 AI 英/西错题本 (<span id="en-mistakes-badge">0</span>题)</button>
+    <button id="tab-grammar" class="tab-btn" onclick="switchMode('grammar')" style="border: 1.5px solid #bac8ff; color: #364fc7; background: #edf2ff; font-weight: 700;">🧱 西/英语法闯关 (<span id="grammar-badge">0/5关</span>)</button>
+    <button id="tab-chemistry" class="tab-btn" onclick="switchMode('chemistry')" style="border: 1.5px solid #99e9f2; color: #0b7285; background: #e3fafc; font-weight: 700;">🧪 EJU 化学考点 (<span id="chem-badge">0</span>)</button>
+    <button id="tab-oral" class="tab-btn" onclick="switchMode('oral')" style="background: linear-gradient(135deg, #1d1d1f 0%, #3a3a3c 100%); color: #fff; border-color: #1d1d1f; font-weight: 600;">🎙️ 口语盲练 & 挑刺</button>
+  </div>
+
+  <!-- 1. 实战听写模式 (方案A：听音辨义输入 / 方案B：EJU 4选1 仿真题) -->
+  <div id="mode-test" class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #e5e5ea; padding-bottom: 12px;">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button id="subtab-dictation" class="pill-btn" style="background: #0071e3; color: white; border-color: #0071e3; font-weight: 600; font-size: 13px;" onclick="switchTestSubMode('dictation')">🇪🇸 西语听写 / 看词双模式</button>
+        <button id="subtab-toeic-cloze" class="pill-btn" style="background: #f5f5f7; color: #1d1d1f; border-color: #d2d2d7; font-weight: 600; font-size: 13px;" onclick="switchTestSubMode('toeic-cloze')">📝 AI 语境填空 (3句×2遍)</button>
+        <button id="subtab-reading-exam" class="pill-btn" style="background: #f5f5f7; color: #1d1d1f; border-color: #d2d2d7; font-weight: 600; font-size: 13px;" onclick="switchTestSubMode('reading-exam')">📖 AI 微读解命题机</button>
+        <button id="subtab-eju-exam" class="pill-btn" style="background: #f5f5f7; color: #1d1d1f; border-color: #d2d2d7; font-weight: 600; font-size: 13px;" onclick="switchTestSubMode('eju-exam')">🎓 4选1 语境单题速练</button>
+      </div>
+      <span id="test-ready-count" style="font-size: 13px; color: var(--primary); font-weight: normal;">当前待测池: 0 词</span>
+    </div>
+    
+    <div id="test-setup">
+      <div class="row">
+        <span><strong>1. 选词范围:</strong></span>
+        <select id="test-scope" onchange="onScopeChange()">
+          <option value="all">📚 全部词库</option>
+          <option value="due_review">⏰ 到期需复习词汇</option>
+          <option value="selected">☑️ 列表勾选词汇 (<span id="sel-count-txt">0</span>个)</option>
+          <option value="mistakes">⭐️ 仅错题本 (星标词)</option>
+          <option value="min_mistake">⚠️ 按做错次数筛选 ➔</option>
+          <option value="custom_range">🔢 自定义序号区间 ➔</option>
+        </select>
+
+        <!-- 动态筛选控件 -->
+        <span id="opt-min-mistake" style="display: none;">
+          做错次数 &ge; <input type="number" id="test-min-err" class="input-wide" value="2" min="1" oninput="updateReadyCount()"> 次
+        </span>
+
+        <span id="opt-custom-range" style="display: none;">
+          序号 <input type="number" id="test-range-start" class="input-wide" value="1" oninput="updateReadyCount()">
+          至 <input type="number" id="test-range-end" class="input-wide" value="50" oninput="updateReadyCount()">
+        </span>
+      </div>
+
+      <div class="row" style="margin-top: 15px;">
+        <span><strong>2. 抽取题数:</strong></span>
+        <input type="number" id="test-count" class="input-wide" value="20" min="5" step="5"> 词
+        <span style="margin-left: 10px; color: var(--subtext); font-size: 13px;">(默认随机乱序抽题)</span>
+        <button id="btn-start-test" style="margin-left: auto; padding: 10px 24px; font-size: 15px;" onclick="startTest()">🚀 开始听写测试</button>
+      </div>
+    </div>
+
+    <!-- 听写 / 看词识义答题区 -->
+    <div id="test-running" style="display: none;" class="quiz-box">
+      <div id="test-progress" style="font-size: 14px; color: var(--subtext); margin-bottom: 12px; font-weight: 500;">第 1 / 20 题</div>
+      <!-- 英语 TOEIC 看词识义单词卡片（仅英语模式显示） -->
+      <div id="test-word-prompt" style="display: none; margin: 10px auto 16px; max-width: 520px; padding: 18px 22px; background: linear-gradient(135deg, #f5f9ff 0%, #ffffff 100%); border: 1.5px solid #cfe2ff; border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 113, 227, 0.08);">
+        <div id="test-prompt-word" style="font-size: 34px; font-weight: 800; color: #1d1d1f; letter-spacing: 0.3px; line-height: 1.2; word-break: break-word;"></div>
+        <div id="test-prompt-ipa" style="font-size: 15px; color: #0071e3; margin-top: 6px; font-weight: 500;"></div>
+      </div>
+      <div style="display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <button onclick="playTestAudio()" style="font-size: 15px; padding: 10px 20px;">🔊 播放发音 [R]</button>
+        <button id="btn-es-mode-toggle" class="pill-btn" style="display: none; font-size: 13px; padding: 8px 14px; font-weight: 700;" onclick="toggleEsTestMode()">🎧 当前: 听西语默写</button>
+        <button id="btn-en-autoplay" class="pill-btn" style="display: none; font-size: 13px; padding: 8px 14px; font-weight: 600;" onclick="toggleEnAutoPlay()">🔊 出词顺带发音: 开</button>
+        <button class="speech-mic-btn" onclick="startSpeechScoring('test')">🎙️ 麦克风跟读打分</button>
+      </div>
+      <div id="test-speech-result" style="display: none; margin-top: 10px;"></div>
+      <div>
+        <input type="text" id="test-input" class="quiz-input" placeholder="听到读音后，在此输入对应的中文释义或原词..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div id="es-test-charbar" class="es-charbar" style="display:none; justify-content:center; max-width:560px; margin:8px auto 12px;">
+        <span style="font-size:12px; color:#d9480f; font-weight:700;">🇪🇸 西语重音快捷点选：</span>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('test-input','á')">á</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('test-input','é')">é</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('test-input','í')">í</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('test-input','ó')">ó</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('test-input','ú')">ú</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('test-input','ü')">ü</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('test-input','ñ')">ñ</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('test-input','¿')">¿</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('test-input','¡')">¡</button>
+      </div>
+      <div class="row" style="justify-content: center; gap: 15px;">
+        <button id="btn-submit" style="padding: 10px 24px;" onclick="submitAnswer()">提交判分 [Enter]</button>
+        <button class="btn-secondary" onclick="skipTestWord()">实在想不出 [N]</button>
+        <button class="btn-danger" style="margin-left: 20px;" onclick="stopTest()">结束测试</button>
+      </div>
+      
+      <div id="test-feedback" class="quiz-feedback"></div>
+    </div>
+
+    <!-- EJU 4选1 真题全真模拟区域 (Pro 仿真出题机) -->
+    <div id="eju-exam-running" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+          <span id="eju-scenario-tag" style="background: #e8f2fc; color: #0071e3; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">EJU 大学ゼミ講義</span>
+          <span style="font-size: 13px; color: #86868b; margin-left: 8px;">考查核心词: <strong id="eju-target-word-txt" style="color: #1d1d1f; font-size: 15px;">-</strong></span>
+        </div>
+        <button class="pill-btn" onclick="loadAiExamQuestion()" style="font-size: 13px; padding: 6px 14px;">🎲 生成下一道真题模拟</button>
+      </div>
+
+      <div class="eju-exam-box">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <span style="font-size: 13px; font-weight: 700; color: #86868b;">🎧 听读解真题语境音频</span>
+          <button id="eju-audio-btn" class="pill-btn" style="background: #0071e3; color: white; border: none; font-size: 13px;" onclick="playExamAudio()">🔊 播放真题听力</button>
+        </div>
+        <div id="eju-passage-txt" style="font-size: 16px; line-height: 1.6; color: #1d1d1f; background: #fafafc; padding: 14px 18px; border-radius: 8px; border: 1px solid #e5e5ea; margin-bottom: 18px;">
+          正在生成题目...
+        </div>
+
+        <div id="eju-question-txt" style="font-size: 15px; font-weight: 700; color: #1d1d1f; margin-bottom: 14px;">
+          設問：下線部の意味として最も適切なものを一つ選びなさい。
+        </div>
+
+        <div id="eju-options-container">
+          <!-- 4个选项按钮 -->
+        </div>
+
+        <div id="eju-expl-box" style="display: none; margin-top: 18px; background: #f0f7ff; border: 1.5px solid #b9d9fb; border-radius: 10px; padding: 15px 18px; line-height: 1.6; font-size: 14px;">
+          <!-- 考点解析 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- EJU 学术微读解命题机 & 错题自愈区域 (Pro 独创) -->
+    <div id="eju-reading-exam-running" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span id="reading-scenario-badge" style="background: #e8f2fc; color: #0071e3; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700;">🎓 EJU 大学ゼミ講義</span>
+          <span style="font-size: 13px; color: #86868b;">本文为你融合作答的重点词汇:</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="pill-btn" onclick="loadAiReadingExam()" style="font-size: 13px; padding: 6px 14px; background: #f5f5f7; border-color: #d2d2d7; font-weight: 600;">🎲 换一批错题再命制一篇</button>
+          <button id="reading-audio-play-btn" class="pill-btn" onclick="toggleReadingPassageAudio()" style="font-size: 13px; padding: 6px 14px; background: #0071e3; color: white; border: none; font-weight: 600;">🔊 播放讲义全文原声朗读</button>
+        </div>
+      </div>
+
+      <!-- 目标考点词汇展示条 -->
+      <div id="reading-target-words-bar" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding: 10px 14px; background: #fbfbfd; border: 1px solid #e5e5ea; border-radius: 8px;">
+      </div>
+
+      <!-- 正在生成 Loading 动画 -->
+      <div id="reading-exam-loading" style="display: none; text-align: center; padding: 40px 20px;">
+        <div style="font-size: 32px;">📖</div>
+        <div style="font-size: 16px; font-weight: 700; color: #0071e3; margin-top: 10px;">EJU 官方教研 AI 正在为您编织学术微读解命题...</div>
+        <div style="font-size: 13px; color: #86868b; margin-top: 6px;">预计 3~5 秒，融入段落逻辑、设计 4 选 1 经典干扰项陷阱并合成全文朗读音频</div>
+      </div>
+
+      <!-- 微读解正文与题目卡片 -->
+      <div id="reading-exam-card" class="eju-reading-paper" style="display: none;">
+        <h3 id="reading-passage-title" style="margin: 0 0 14px 0; font-size: 18px; color: #1d1d1f; font-weight: 700; text-align: center; border-bottom: 1px dashed #d2d2d7; padding-bottom: 10px;">-</h3>
+        
+        <div id="reading-passage-body" class="reading-passage-content" style="margin-bottom: 24px;">
+        </div>
+
+        <div style="border-top: 1px solid #e5e5ea; padding-top: 18px; margin-top: 18px;">
+          <div id="reading-question-title" style="font-size: 16px; font-weight: 700; color: #1d1d1f; margin-bottom: 14px;">
+            設問：...
+          </div>
+
+          <div id="reading-options-container" style="display: flex; flex-direction: column; gap: 10px;">
+          </div>
+        </div>
+
+        <!-- 详细考点解析与解题思路 -->
+        <div id="reading-expl-container" style="display: none; margin-top: 22px; background: #f0f7ff; border: 1.5px solid #b9d9fb; border-radius: 12px; padding: 18px 20px;">
+          <div id="reading-eval-status" style="font-size: 16px; font-weight: 700; margin-bottom: 8px;"></div>
+          <div id="reading-expl-body" style="font-size: 14px; line-height: 1.7; color: #1d1d1f; white-space: pre-wrap;"></div>
+          
+          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed #b9d9fb; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="font-size: 13px; color: #555;">
+              💡 读懂了整篇学术语境？可将本篇涉及的错题一键标记为已自愈攻克：
+            </div>
+            <button id="reading-resolve-btn" class="pill-btn" onclick="resolveCurrentReadingMistakes()" style="background: linear-gradient(135deg, #34c759, #28a745); color: white; border: none; font-weight: 700; padding: 8px 18px; font-size: 14px; box-shadow: 0 3px 10px rgba(52, 199, 89, 0.3);">
+              ✨ 这篇学术阅读我读懂了！一键自愈移出错题本
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI 语境填空 (每次3句，每词2遍不同场景，支持西语/英语/日语) -->
+    <div id="toeic-cloze-panel" style="display: none;">
+      <div id="cloze-setup" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;">
+        <div class="row" style="gap: 10px; flex-wrap: wrap;">
+          <span><strong>词源范围:</strong></span>
+          <select id="cloze-scope" onchange="updateClozePoolHint()">
+            <option value="selected">☑️ 列表勾选词汇</option>
+            <option value="all">📚 全部词库 (随机抽)</option>
+            <option value="mistakes">⭐️ 仅错题本 (星标词)</option>
+            <option value="due_review">⏰ 到期需复习词汇</option>
+          </select>
+          <span><strong>词数:</strong></span>
+          <input type="number" id="cloze-word-count" class="input-wide" value="20" min="1" max="50" onchange="updateClozePoolHint()"> 词
+          <span id="cloze-pool-hint" style="font-size: 13px; color: var(--subtext);">每词出 2 句不同真实语境，3 句一组，后台自动预加载下一组</span>
+          <button id="btn-start-cloze" style="margin-left: auto; padding: 9px 20px; font-size: 14px; font-weight: 700;" onclick="startToeicCloze()">🚀 生成 3 句开始实战</button>
+        </div>
+      </div>
+      <div id="cloze-loading" style="display: none; text-align: center; padding: 40px 20px; color: #0071e3; font-weight: 600; font-size: 15px;">
+        ⏳ AI 正在为你现场编写 3 句真实语境填空题...
+      </div>
+      <div id="cloze-stage" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div id="cloze-progress-txt" style="font-size: 14px; font-weight: 700; color: #1d1d1f;">第 1 组</div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span id="cloze-prefetch-tag" style="font-size: 12px; color: #34c759; font-weight: 600;"></span>
+            <button class="btn-secondary" style="padding: 5px 12px; font-size: 12px;" onclick="resetToeicCloze()">🔄 重新选词</button>
+          </div>
+        </div>
+        <div id="cloze-cards-box" style="display: flex; flex-direction: column; gap: 14px;"></div>
+        <div style="display: flex; justify-content: center; gap: 12px; margin-top: 18px; flex-wrap: wrap;">
+          <button id="btn-cloze-check" style="padding: 10px 26px; font-size: 15px; font-weight: 700;" onclick="checkToeicClozeBatch()">✅ 提交批改本组 (3句)</button>
+          <button id="btn-cloze-next" style="display: none; padding: 10px 26px; font-size: 15px; font-weight: 700; background: #34c759;" onclick="nextToeicClozeBatch()">➡️ 下一组 (3句)</button>
+        </div>
+      </div>
+      <div id="cloze-summary" style="display: none; background: #f8fafc; border: 1.5px solid #cfe2ff; border-radius: 14px; padding: 22px; text-align: center;"></div>
+    </div>
+  </div>
+
+  <!-- 智能复习卡片 (艾宾浩斯记忆流) -->
+  <div id="review-card" class="card" style="display:none; text-align: center; padding: 25px 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+      <span style="font-weight: 600; font-size: 16px; color: var(--subtext);">📚 艾宾浩斯智能复习</span>
+      <button class="btn-secondary" onclick="stopReview()" style="padding: 5px 12px; font-size: 13px;">✖ 退出复习</button>
+    </div>
+    
+    <div id="review-progress" style="font-size: 14px; color: var(--subtext); margin-bottom: 16px;">复习进度: 第 1 / 10 词</div>
+
+    <div style="margin: 20px 0;">
+      <div id="review-kana" class="kana-text" style="font-size: 16px; min-height: 22px;"></div>
+      <div id="review-word" style="font-size: 32px; font-weight: 700; margin: 8px 0; color: var(--text);"></div>
+      <div style="display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 8px;">
+        <button class="pill-btn" onclick="playReviewAudio()" style="font-size: 15px; padding: 8px 18px;">🔊 播放发音 [R]</button>
+        <button class="pill-btn" onclick="openReviewMnemonic()" style="font-size: 15px; padding: 8px 16px; background: #fff3bf; color: #d9480f; border: 1.5px solid #ffe066; font-weight: 700;">🧠 AI 脑洞记忆</button>
+        <button class="speech-mic-btn" onclick="startSpeechScoring('review')">🎙️ 麦克风跟读打分 (Pro)</button>
+      </div>
+      <div id="review-speech-result" style="display: none; margin-top: 10px;"></div>
+    </div>
+
+    <!-- 隐藏释义区 / 点击翻开 -->
+    <div style="margin: 25px auto; max-width: 450px; min-height: 55px;">
+      <button id="review-reveal-btn" class="btn-secondary" onclick="toggleReviewTrans()" style="padding: 10px 24px; font-size: 15px;">👁️ 显示中文释义 [空格]</button>
+      <div id="review-trans" style="display: none; background: white; border: 1px solid var(--border); border-radius: 8px; padding: 12px 20px; font-size: 18px; color: var(--primary); font-weight: 600;"></div>
+    </div>
+
+    <!-- 评分评级按钮 -->
+    <div class="row" style="justify-content: center; gap: 18px; margin-top: 25px;">
+      <button class="btn-danger" style="padding: 12px 26px; font-size: 15px;" onclick="rateWord('forgot')">❌ 忘记 [1]</button>
+      <button class="btn-secondary" style="padding: 12px 26px; font-size: 15px; background: #fff4e5; color: var(--warning); border: 1px solid #ffd8a8;" onclick="rateWord('hard')">🤔 模糊 [2]</button>
+      <button class="btn-success" style="padding: 12px 26px; font-size: 15px; background: #eaffea; color: var(--success); border: 1px solid #b7eb8f;" onclick="rateWord('good')">✅ 熟练 [3]</button>
+    </div>
+  </div>
+
+  <!-- 2. 连续泛听模式 (输入框加宽 + 快捷标签) -->
+  <div id="mode-listen" class="card" style="display: none;">
+    <h3>
+      <span>🎧 连续泛听设置</span>
+      <span id="listen-total-txt" style="font-size: 13px; color: var(--subtext); font-weight: normal;">总计: 0 词</span>
+    </h3>
+    
+    <div class="row">
+      <span>听写区间: 第</span>
+      <input type="number" id="start-idx" class="input-wide" value="1">
+      <span>至</span>
+      <input type="number" id="end-idx" class="input-wide" value="50">
+      <span>词</span>
+      
+      <!-- 快捷标签 -->
+      <span style="margin-left: 10px; display: inline-flex; gap: 6px;">
+        <button class="pill-btn" onclick="setListenRange(1, 50)">前50</button>
+        <button class="pill-btn" onclick="setListenRange(51, 100)">51-100</button>
+        <button class="pill-btn" onclick="setListenRange(101, 200)">101-200</button>
+        <button class="pill-btn" onclick="setListenRange(1, allWords.length)">全部词汇</button>
+      </span>
+
+      <span style="margin-left: 15px;">播放间隔:</span>
+      <input type="number" id="interval-sec" class="input-wide" value="1.5" step="0.5"> 秒
+    </div>
+
+    <div class="row" style="margin-top: 15px;">
+      <button onclick="startListen()">▶️ 开始泛听</button>
+      <button class="btn-secondary" onclick="pauseListen()">⏸️ 暂停 / 继续 (空格)</button>
+      <button class="btn-danger" onclick="stopListen()">⏹️ 停止</button>
+    </div>
+    <div id="listen-status" style="font-size: 14px; color: var(--primary); font-weight: 600; margin-top: 10px;">等待指令...</div>
+  </div>
+
+  <!-- 3. 词库管理与录入 -->
+  <div id="mode-manage" class="card" style="display: none;">
+    <h3>录入新词汇</h3>
+    <div class="row">
+      <input type="text" id="new-word" placeholder="输入单词 (可带括号注音，如：定着(ていちゃく))" style="flex: 1;" autocomplete="off">
+      <button onclick="addSingleWord()">单条录入</button>
+      <button class="btn-secondary" onclick="toggleBatch()">批量录入展开</button>
+      <button class="pill-btn" style="background: linear-gradient(135deg, #0071e3, #47a3ff); color:white; border:none; font-weight:600; padding:8px 16px; margin-left:6px;" onclick="toggleAiOcrBox()">📸 拍照 / 截图 AI 扫题提词</button>
+    </div>
+    <div id="es-manage-charbar" class="es-charbar">
+      <span style="font-size:12px; color:#d9480f; font-weight:700;">🇪🇸 西语重音点按插入：</span>
+      <button type="button" class="es-char-btn" onclick="insertSpanishChar('new-word','á')">á</button>
+      <button type="button" class="es-char-btn" onclick="insertSpanishChar('new-word','é')">é</button>
+      <button type="button" class="es-char-btn" onclick="insertSpanishChar('new-word','í')">í</button>
+      <button type="button" class="es-char-btn" onclick="insertSpanishChar('new-word','ó')">ó</button>
+      <button type="button" class="es-char-btn" onclick="insertSpanishChar('new-word','ú')">ú</button>
+      <button type="button" class="es-char-btn" onclick="insertSpanishChar('new-word','ü')">ü</button>
+      <button type="button" class="es-char-btn" onclick="insertSpanishChar('new-word','ñ')">ñ</button>
+      <button type="button" class="es-char-btn" onclick="insertSpanishChar('new-word','¿')">¿</button>
+      <button type="button" class="es-char-btn" onclick="insertSpanishChar('new-word','¡')">¡</button>
+    </div>
+    <div id="batch-box" style="display: none; margin-top: 12px;">
+      <textarea id="batch-text" placeholder="一行一个单词，直接从试卷/讲义中大段复制粘贴..." style="width: 100%; height: 110px;"></textarea>
+      <button onclick="addBatchWords()" style="margin-top: 8px;">确认批量录入 (后台全自动补充发音与释义)</button>
+    </div>
+
+    <!-- AI 试卷拍照与截图智能扫题建库面板 (Pro 专属) -->
+    <div id="ai-ocr-panel" class="ai-ocr-panel" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <span id="ocr-title-txt" style="font-weight: 700; font-size: 16px; color: var(--primary);">📸 EJU 试卷/真题讲义 AI 智能扫题生词提取器</span>
+        <button class="btn-secondary" onclick="toggleAiOcrBox()" style="padding: 4px 10px; font-size: 12px;">✕ 收起</button>
+      </div>
+      <p id="ocr-desc-txt" style="font-size: 13px; color: var(--subtext); margin-top: 0; line-height: 1.5;">
+        直接上传试卷拍照、考题截图，或复制粘贴真题阅读段落，AI 将自动过滤初级词，精准提炼 EJU / N1 核心考点生词并自动标注假名、声调、考点例句！
+      </p>
+
+      <div class="row" style="margin-bottom: 15px; gap: 12px;">
+        <label class="drop-zone" style="flex: 1; padding: 15px; margin: 0;">
+          <input type="file" id="ocr-file-input" accept="image/*" style="display: none;" onchange="handleOcrImageSelect(event)">
+          <div id="ocr-upload-hint">
+            <span style="font-size: 22px;">📁</span>
+            <div style="font-size: 13px; font-weight: 600; color: var(--primary); margin-top: 4px;">点击选择或拍摄试卷图片</div>
+            <div style="font-size: 11px; color: #86868b;">支持 PNG, JPG, JPEG 格式</div>
+          </div>
+        </label>
+        <div style="flex: 1.5; display: flex; flex-direction: column; gap: 6px;">
+          <textarea id="ocr-text-input" placeholder="或在此处直接大段粘贴 EJU 真题文本、阅读题讲义..." style="width: 100%; height: 75px; font-size: 13px; border-radius: 8px; border: 1px solid var(--border); padding: 8px;"></textarea>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content: space-between; align-items: center;">
+        <div class="row" style="gap: 10px;">
+          <span style="font-size: 13px; font-weight: 600;">筛选难度:</span>
+          <select id="ocr-level" style="font-size: 13px; padding: 5px 10px;">
+            <option value="EJU">EJU 留考核心学术词</option>
+            <option value="N1">JLPT N1 难点词</option>
+            <option value="N2">JLPT N2 核心词</option>
+          </select>
+        </div>
+        <button id="btn-run-ocr" style="padding: 9px 24px; font-size: 14px; font-weight: 600; background: linear-gradient(135deg, #0071e3, #1e88e5); color:white; border:none; border-radius:8px; cursor:pointer;" onclick="runAiOcrExtract()">🚀 启动 AI 深度扫描提炼</button>
+      </div>
+
+      <!-- 提取结果预览列表 -->
+      <div id="ocr-results-box" style="display: none; margin-top: 18px; border-top: 1px solid #e5e5ea; padding-top: 15px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <strong style="color: var(--text); font-size: 14px;">🔍 已提炼出 <span id="ocr-count-txt" style="color: var(--primary);">0</span> 个考点生词：</strong>
+          <button class="pill-btn" style="background: var(--success); color: white; border: none; font-weight: 600;" onclick="saveOcrWordsToDb()">📥 一键全部入库 (自动合成真人发音)</button>
+        </div>
+        <div id="ocr-table-wrap" style="max-height: 280px; overflow-y: auto; background: white; border: 1px solid var(--border); border-radius: 8px;">
+          <!-- 动态渲染提取出的词汇 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 词库表格与搜索 (攻克中词库) -->
+  <div class="card" id="active-table-card">
+    <div class="row" style="justify-content: space-between;">
+      <div class="row">
+        <input type="text" id="search-kw" placeholder="🔍 全局搜索单词 / 假名 / 释义..." style="width: 280px;" oninput="refresh()">
+        <select id="filter-type" onchange="refresh()">
+          <option value="all">全部攻克中词库</option>
+          <option value="due_review">⏰ 到期需复习</option>
+          <option value="mistakes">仅看错题本 (星标)</option>
+          <option value="high_mistakes">高频错题 (错题次数 &ge; 1)</option>
+          <option value="mastered">🌟 巩固阶段 (熟练&ge;3)</option>
+        </select>
+        <button class="pill-btn" style="background:#e8f2fc; color:var(--primary); border-color:#b9d9fb; font-weight:600;" onclick="startSelectedTest()">✍️ 听写所选词 (<span id="table-sel-txt">0</span>)</button>
+        <button class="pill-btn" style="background: linear-gradient(135deg, #e8f4fd 0%, #d4e8fc 100%); color:#005bb5; border-color:#90caf9; font-weight:700;" onclick="startSelectedReadingExam()">📖 勾选词汇化身微读解 (<span id="table-sel-reading-txt">0</span>)</button>
+      </div>
+      <div>
+        <button id="btn-export-study-book" onclick="openExportBookModal('vocab')" class="pill-btn" style="background:#fff8ee; color:#b76e00; border-color:#ffd8a8; font-weight:700; display:inline-flex; align-items:center; gap:4px; font-size:13px; padding:6px 14px; margin-right:8px; cursor:pointer;">📖 导出冲刺宝典 & 默写卷 (A4/PDF)</button>
+        <button class="btn-danger" onclick="deleteSelected()" style="font-size: 13px;">批量删除</button>
+      </div>
+    </div>
+    
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th width="35"><input type="checkbox" onclick="selectAll(this)"></th>
+            <th width="35">⭐️</th>
+            <th width="50">序号</th>
+            <th id="th-main-word-col">内容 / 假名注音</th>
+            <th>中文核心释义 (可点击修改)</th>
+            <th width="95">做错次数</th>
+            <th width="60">发音</th>
+          </tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 独立已掌握毕业库界面 (毕业词库独立管理) -->
+  <div id="mode-graduated" class="card" style="display: none; background: linear-gradient(180deg, #ffffff 0%, #fffefb 100%); border-top: 4px solid #b76e00;">
+    <div class="row" style="justify-content: space-between; align-items: flex-start; margin-bottom: 16px; border-bottom: 1px solid rgba(183, 110, 0, 0.15); padding-bottom: 14px;">
+      <div>
+        <h3 style="margin: 0 0 6px; font-size: 18px; color: #b76e00; border: none; padding: 0;">🏆 已掌握毕业词库 · 独立管理台</h3>
+        <p style="margin: 0; font-size: 13px; color: #86868b; line-height: 1.5;">
+          判定标准：<strong>连续答对 &ge; 3 次</strong> 或 <strong>综合正确率 &ge; 76%</strong>（至少测满 3 次）。<br>
+          这部分单词已真正内化掌握，系统已<strong>自动移出日常听写与泛听池</strong>，为您日常学习大幅减负！
+        </p>
+      </div>
+      <div style="text-align: right;">
+        <span style="font-size: 13px; color: var(--subtext);">已毕业总数:</span>
+        <strong id="grad-total-display" style="font-size: 22px; color: #b76e00; margin-left: 5px;">0</strong>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content: space-between; margin-bottom: 14px;">
+      <div class="row">
+        <input type="text" id="grad-search-kw" placeholder="🔍 搜索已毕业单词 / 假名 / 释义..." style="width: 280px;" oninput="loadGraduatedList()">
+        <button class="pill-btn" style="background: #f4f8ff; color: var(--primary); border-color: #b9d9fb; font-weight: 600;" onclick="batchRestoreGraduated()">↩️ 批量放回主词库 (<span id="grad-sel-txt">0</span>)</button>
+      </div>
+      <div>
+        <button class="btn-danger" onclick="batchDeleteGraduated()" style="font-size: 13px;">🗑️ 批量彻底删除</button>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th width="35"><input type="checkbox" onclick="selectAllGrad(this)"></th>
+            <th width="50">序号</th>
+            <th id="th-grad-word-col">内容 / 假名注音</th>
+            <th>中文核心释义</th>
+            <th width="170">毕业战绩</th>
+            <th width="60">发音</th>
+            <th width="200">独立管理操作</th>
+          </tr>
+        </thead>
+        <tbody id="grad-list-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4.5 全自动·被动式【词库内相似词多维对比矩阵】界面 -->
+  <div id="mode-similar" class="card" style="display: none; background: linear-gradient(180deg, #ffffff 0%, #faf8ff 100%); border-top: 4px solid #5f3dc4;">
+    <div class="row" style="justify-content: space-between; align-items: flex-start; margin-bottom: 16px; border-bottom: 1px solid rgba(95, 61, 196, 0.14); padding-bottom: 14px;">
+      <div>
+        <h3 style="margin: 0 0 6px; font-size: 18px; color: #5f3dc4; border: none; padding: 0;">🧬 词库内相似词多维对比矩阵 (全自动·实时被动碰撞)</h3>
+        <p style="margin: 0; font-size: 13px; color: #86868b; line-height: 1.5;">
+          🔒 <strong>铁律保障</strong>：100% 严格从你当前已录入的词库内部提取配对，<strong>绝不无中生有任何词库外单词</strong>。<br>
+          ⚡ <strong>被动实时更新</strong>：无需手动选词，每次新增、修改或删除单词后，后台自动按【汉语近义 / 英语形近 / 同根词性】实时重组对比表！
+        </p>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <button class="pill-btn" style="background:#f3f0ff; color:#5f3dc4; border-color:#d0bfff; font-weight:700; font-size:13px; padding:7px 15px;" onclick="openExportBookModal('similar')">🖨️ 导出 A4 相似词对比默写卷 (存 PDF)</button>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button id="sim-dim-all" class="pill-btn" style="background:#5f3dc4; color:#fff; border-color:#5f3dc4; font-weight:600;" onclick="filterSimilarDim('all')">全部维度 (<span id="sim-cnt-all">0</span>组)</button>
+        <button id="sim-dim-cn_similar" class="pill-btn" onclick="filterSimilarDim('cn_similar')">🇨🇳 汉语相似·近义辨析 (<span id="sim-cnt-cn">0</span>组)</button>
+        <button id="sim-dim-en_similar" class="pill-btn" onclick="filterSimilarDim('en_similar')">🔤 英语相似·形近音近 (<span id="sim-cnt-en">0</span>组)</button>
+        <button id="sim-dim-root_family" class="pill-btn" onclick="filterSimilarDim('root_family')">📐 同根派生·词性家族 (<span id="sim-cnt-root">0</span>组)</button>
+      </div>
+      <div style="display: flex; gap: 6px; align-items: center;">
+        <span style="font-size: 12px; color: var(--subtext);">页内默写自测预览:</span>
+        <button id="sim-view-full" class="pill-btn" style="background:#1d1d1f; color:#fff; font-size:12px; padding:4px 10px;" onclick="setSimilarInlineMode('full')">📘 完整显示</button>
+        <button id="sim-view-no_cn" class="pill-btn" style="font-size:12px; padding:4px 10px;" onclick="setSimilarInlineMode('no_cn')">✍️ 隐去汉语</button>
+        <button id="sim-view-no_en" class="pill-btn" style="font-size:12px; padding:4px 10px;" onclick="setSimilarInlineMode('no_en')">📝 隐去英文</button>
+      </div>
+    </div>
+
+    <div id="similar-matrix-container"></div>
+  </div>
+
+  <!-- 4.8 英语 AI 智能错题本 & 错因诊断工坊 (支持 Ctrl+V / Cmd+V 直接粘贴截图，不存原图，随时导出 A4) -->
+  <div id="mode-en-mistakes" class="card" style="display: none; background: linear-gradient(180deg, #ffffff 0%, #fff9fb 100%); border-top: 4px solid #c2255c;">
+    <div class="row" style="justify-content: space-between; align-items: flex-start; margin-bottom: 16px; border-bottom: 1px solid rgba(194, 37, 92, 0.14); padding-bottom: 14px;">
+      <div>
+        <h3 style="margin: 0 0 6px; font-size: 19px; color: #c2255c; border: none; padding: 0;">📕 英/西语 AI 智能错题本 & 错因诊断工坊</h3>
+        <p style="margin: 0; font-size: 13px; color: #86868b; line-height: 1.55;">
+          📋 <strong>支持西语 DELE & 英语 TOEIC</strong>：点击选图（iPad 可直接拍照或选相册截图）或粘贴文字，AI 自动还原题目并归类错因标签（如西语虚拟式/por与para/动词变位、英语语法阅读）、提炼秒杀口诀，随时导出 A4 重刷卷！
+        </p>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <button class="pill-btn" style="background:#fff0f6; color:#c2255c; border-color:#fcc2d7; font-weight:700; font-size:13px; padding:7px 14px;" onclick="exportMistakesLocal('blank','html')">✍️ 导出 A4 考前净题重刷卷</button>
+        <button class="pill-btn" style="background:#c2255c; color:#fff; border-color:#c2255c; font-weight:700; font-size:13px; padding:7px 14px;" onclick="exportMistakesLocal('full','html')">🖨️ 导出 A4 名师精讲完整卷 (PDF)</button>
+        <button class="btn-secondary" style="font-size:12px; padding:7px 12px;" onclick="exportMistakesLocal('full','csv')">💾 导出 CSV</button>
+      </div>
+    </div>
+
+    <!-- Ctrl+V / Cmd+V 连续粘贴多张截图与录入工作区 -->
+    <div style="background: #fff; border: 2px dashed #f783ac; border-radius: 14px; padding: 16px 20px; margin-bottom: 18px;" id="em-paste-zone">
+      <div class="row" style="gap: 14px; align-items: stretch; margin-bottom: 12px;">
+        <div style="flex: 1.25; display: flex; flex-direction: column; justify-content: center; background: #fff5f8; border: 1.5px solid #fcc2d7; border-radius: 10px; padding: 14px;">
+          <label style="display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; text-align: center;">
+            <input type="file" id="em-file-input" accept="image/*" multiple style="display: none;" onchange="handleEmFileSelect(event)">
+            <div id="em-paste-status">
+              <div style="font-size: 24px;">📋 📸 ➕</div>
+              <div style="font-size: 14px; font-weight: 700; color: #c2255c; margin-top: 4px;">支持连续多次按 Cmd + V 叠加多张截图</div>
+              <div style="font-size: 12px; color: #86868b; margin-top: 2px;">（比如第1张截长阅读原文、第2张截后面几道题，或点击此处一次多选图片）</div>
+            </div>
+          </label>
+          <div id="em-image-queue-bar" style="display: none; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #fcc2d7;"></div>
+        </div>
+        <div style="flex: 1.35; display: flex; flex-direction: column; gap: 8px;">
+          <input type="text" id="em-user-hint" placeholder="💡 可选补充：例如「147我选B，148选D」或「不懂为什么选C」（留空则 AI 自动全面剖析）" style="width: 100%; font-size: 13px; padding: 9px 12px; border-radius: 8px; border: 1px solid #d2d2d7;">
+          <textarea id="em-raw-text" placeholder="或者在此直接粘贴英文错题文字（阅读原文+题干+选项）..." style="width: 100%; height: 64px; font-size: 13px; padding: 8px 12px; border-radius: 8px; border: 1px solid #d2d2d7; resize: vertical;"></textarea>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <span style="font-size: 12px; color: #86868b;">✨ 提示：多张图会由 AI 自动拼接还原为<strong>原卷标准考试排版（保留邮件表头/边框/段落与同篇多题聚合）</strong>，入库后自动释放图片内存！</span>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-secondary" style="font-size: 13px; padding: 8px 14px;" onclick="clearEmPasteInput()">清空队列</button>
+          <button id="btn-em-parse" onclick="runAiParseEnglishMistake()" style="background: linear-gradient(135deg, #c2255c, #e64980); color: #fff; border: none; font-weight: 700; font-size: 14px; padding: 9px 22px; border-radius: 9px; cursor: pointer; box-shadow: 0 4px 12px rgba(194, 37, 92, 0.25);">🤖 AI 合并拆题、还原考卷格式并入库</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 错因分布标签栏与自测过滤开关 -->
+    <div class="row" style="justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+      <div id="em-category-pills" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+        <!-- 动态渲染错因分类统计胶囊 -->
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <input type="text" id="em-search-kw" placeholder="🔍 搜索错题题干 / 错因 / 语法点..." style="width: 210px; font-size: 13px; padding: 6px 10px;" oninput="loadEnglishMistakes()">
+        <select id="em-status-filter" style="font-size: 13px; padding: 6px 10px;" onchange="currentEmStatus=this.value; loadEnglishMistakes()">
+          <option value="all">全部错题</option>
+          <option value="active">🔥 待攻克错题</option>
+          <option value="mastered">✅ 已攻克掌握</option>
+        </select>
+        <button id="btn-em-retest-toggle" class="pill-btn" style="background: #1d1d1f; color: #fff; font-size: 12px; font-weight: 600; padding: 6px 12px;" onclick="toggleEmRetestMode()">🙈 开启「遮挡答案二刷自测」</button>
+      </div>
+    </div>
+
+    <!-- 错题卡片列表容器 -->
+    <div id="em-cards-container"></div>
+  </div>
+
+  <!-- 🧱 西/英语法底层闯关台（西语 DELE 5关 + 英语 TOEIC 5关 + 剥洋葱透视 + AI 无限变式） -->
+  <div id="mode-grammar" class="card" style="display: none; background: linear-gradient(180deg, #ffffff 0%, #f5f7ff 100%); border-top: 4px solid #364fc7;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0; font-size:20px; color:#1e3a8a;">🧱 西班牙语 & 英语 · 语法底层闯关台</h2>
+        <div style="font-size:13px; color:#64748b; margin-top:3px;">零术语 2 分钟大白话图解 + 🧅 剥洋葱骨架透视 + 错题自动回炉 + 🤖 AI 无限变式新题（西语 DELE 5关内置离线题库！）</div>
+      </div>
+    </div>
+    <div id="grammar-dojo-root"></div>
+  </div>
+
+  <!-- 5. 口语陪练与即时挑刺模式 (全新上线 · 盲听对练模式) -->
+  <div id="mode-oral" class="card" style="display: none; padding: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px;">
+      <div>
+        <h3 style="margin: 0; font-size: 19px; display: flex; align-items: center; gap: 8px;">
+          <span>🎙️ AI 口语盲练 & 挑刺工坊</span>
+          <span style="font-size: 11px; background: #eaf5ea; color: #2e7d32; padding: 2px 8px; border-radius: 10px; border: 1px solid #c8e6c9;">Gemini 驱动 · 盲听优先</span>
+        </h3>
+        <p style="margin: 4px 0 0; font-size: 13px; color: var(--subtext);">第一遍只播放地道原声发音，字幕默认隐藏。听不懂点击刮开字幕，更有母语级表达升级！</p>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-size: 13px; font-weight: 600; color: #3a3a3c;">🎭 实战场景:</span>
+        <select id="oral-scenario" style="padding: 6px 12px; font-size: 13px;" onchange="loadOralHistoryAndStart()">
+          <option value="interview">🎓 日本大学学部 EJU 面试官 (严肃提问/追问)</option>
+          <option value="daily">☕ 关东大学同学日常闲聊 (地道口语/破冰)</option>
+          <option value="academic">📚 ゼミ大学教授 Office Hour (严谨学术探究)</option>
+        </select>
+        <button class="pill-btn" onclick="clearOralHistorySession()" style="padding: 6px 12px; color: #d70015;" title="清空本场景的聊天记录重新开始">🗑️ 清空重聊</button>
+      </div>
+    </div>
+
+    <!-- 对话流容器 -->
+    <div id="oral-chat-container" style="max-height: 480px; overflow-y: auto; padding: 10px 5px; display: flex; flex-direction: column; gap: 18px; margin-bottom: 18px;">
+      <!-- 动态插入聊天气泡 -->
+    </div>
+
+    <!-- 用户口语输入控制栏 -->
+    <div style="background: #fbfbfd; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <textarea id="oral-user-input" placeholder="在此输入你的回答（西语/英语/日语均可，点击右侧按钮发送）..." style="flex: 1; height: 60px; font-size: 14px; padding: 10px 12px; border-radius: 8px; border: 1px solid #d2d2d7; resize: none;"></textarea>
+        <button id="oral-send-btn" onclick="sendOralMessage()" style="height: 60px; padding: 0 24px; font-size: 15px; font-weight: 600;">发送回答 🚀</button>
+      </div>
+      <div id="es-oral-charbar" class="es-charbar" style="margin-top:0;">
+        <span style="font-size:12px; color:#d9480f; font-weight:700;">🇪🇸 西语重音点按插入：</span>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('oral-user-input','á')">á</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('oral-user-input','é')">é</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('oral-user-input','í')">í</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('oral-user-input','ó')">ó</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('oral-user-input','ú')">ú</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('oral-user-input','ü')">ü</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('oral-user-input','ñ')">ñ</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('oral-user-input','¿')">¿</button>
+        <button type="button" class="es-char-btn" onclick="insertSpanishChar('oral-user-input','¡')">¡</button>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--subtext);">
+        <span>💡 快捷方式：输入法候选词可随意按回车确认；打完后按 <strong>Command + Enter (Mac)</strong> 或点击右侧按钮发送。</span>
+        <span id="oral-model-indicator" style="color: var(--primary);">⚡️ 引擎: 就绪</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7.5 EJU 化学双语考点填空模块 -->
+  <div id="mode-chemistry" class="card" style="display: none; background: linear-gradient(180deg, #f8feff 0%, #ffffff 120px); border-top: 4px solid #0b7285;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #e3fafc; padding-bottom: 12px; margin-bottom: 14px;">
+      <div>
+        <h3 style="margin: 0; border: none; padding: 0; color: #0b7285;">🧪 小米 · EJU 化学真题考点双语核对台</h3>
+        <div id="chem-stats-bar" style="font-size: 12.5px; color: #495057; margin-top: 4px;">已收录 0 套真题 · 待刷 0 / 共 0 个考点 · ⭐ 收藏 0 · 💤 已归档睡觉 0</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <div style="display: inline-flex; background: #edf2f7; border-radius: 18px; padding: 3px; gap: 2px;">
+          <button id="chem-lang-zh" class="pill-btn" onclick="setChemLangMode('zh')" style="padding: 5px 11px; font-size: 12px; border: none;">🇨🇳 中文</button>
+          <button id="chem-lang-ja" class="pill-btn" onclick="setChemLangMode('ja')" style="padding: 5px 11px; font-size: 12px; border: none;">🇯🇵 日文</button>
+          <button id="chem-lang-both" class="pill-btn" onclick="setChemLangMode('both')" style="padding: 5px 11px; font-size: 12px; border: none;">🌐 双语</button>
+        </div>
+        <button onclick="toggleChemUploadPanel()" style="background: linear-gradient(135deg, #0b7285 0%, #1098ad 100%); color: #fff; border: none; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;">📄 导入化学真题 PDF</button>
+      </div>
+    </div>
+
+    <div id="chem-upload-panel" style="display: none; background: #f1fbfd; border: 1.5px dashed #15aabf; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;">
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+        <input type="file" id="chem-pdf-input" accept=".pdf,application/pdf" multiple style="font-size: 13px; max-width: 260px;">
+        <input type="text" id="chem-custom-label" placeholder="可选：自定义试卷名（留空自动识别如 R4.1 → 2022年 第1回）" style="flex: 1; min-width: 220px; padding: 7px 10px; border-radius: 8px; border: 1px solid #99e9f2; font-size: 13px;">
+        <label style="font-size: 12.5px; color: #495057; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+          <input type="checkbox" id="chem-overwrite-chk"> 覆盖同名试卷
+        </label>
+        <button id="chem-upload-btn" onclick="startChemPdfUpload()" style="background: #0b7285; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer;">🚀 开始精密拆解</button>
+      </div>
+      <div id="chem-upload-progress" style="display: none; margin-top: 10px; background: #fff; border: 1px solid #c5f6fa; border-radius: 8px; padding: 10px 12px; font-size: 13px;"></div>
+      <div id="chem-exams-chips" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;"></div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f8f9fa; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px;">
+      <select id="chem-filter-exam" onchange="renderChemView()" style="padding: 6px 10px; border-radius: 8px; border: 1px solid #dee2e6; font-size: 13px;">
+        <option value="all">📚 全部年份/套题</option>
+      </select>
+      <select id="chem-filter-cat" onchange="renderChemView()" style="padding: 6px 10px; border-radius: 8px; border: 1px solid #dee2e6; font-size: 13px;">
+        <option value="all">🧪 全部分类</option>
+        <option value="理论化学">⚛️ 理论化学</option>
+        <option value="无机化学">🧂 无机化学</option>
+        <option value="有机化学">🧬 有机化学</option>
+        <option value="高分子化合物">🧵 高分子化合物</option>
+      </select>
+      <button id="chem-pill-fav" class="pill-btn" onclick="toggleChemQuickFilter('fav')" style="font-size: 12.5px;">⭐ 仅看收藏</button>
+      <button id="chem-pill-weak" class="pill-btn" onclick="toggleChemQuickFilter('weak')" style="font-size: 12.5px;">❌ 不会/模糊</button>
+      <button id="chem-pill-freq" class="pill-btn" onclick="toggleChemQuickFilter('freq')" style="font-size: 12.5px;">🔥 高频考点</button>
+      <button id="chem-pill-archived" class="pill-btn" onclick="toggleChemQuickFilter('archived')" style="font-size: 12.5px; background: #f1f3f5; color: #495057; border-color: #ced4da;">💤 已归档 (0)</button>
+      <button id="chem-pill-terms" class="pill-btn" onclick="toggleChemTermsModal()" style="font-size: 12.5px; background: #fff4e6; color: #d9480f; border-color: #ffd8a8;">🧬 有机日语术语本</button>
+      <input id="chem-search-input" type="text" placeholder="🔍 搜考点/化学式/术语..." oninput="renderChemView()" style="flex: 1; min-width: 150px; padding: 6px 10px; border-radius: 8px; border: 1px solid #dee2e6; font-size: 13px;">
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+        <button id="chem-view-list" class="pill-btn" onclick="setChemViewMode('list')" style="font-size: 12.5px;">📋 列表核对模式</button>
+        <button id="chem-view-focus" class="pill-btn" onclick="setChemViewMode('focus')" style="font-size: 12.5px;">🎯 逐题专注刷卡</button>
+        <button class="pill-btn" onclick="shuffleChemPoints()" style="font-size: 12.5px;">🔀 随机打乱</button>
+        <button id="chem-reveal-all-btn" class="pill-btn" onclick="toggleChemRevealAll()" style="font-size: 12.5px;">👁️ 展开全部答案</button>
+      </div>
+      <span id="chem-filtered-count" style="font-size: 12.5px; color: #666;">当前待刷 0 个考点</span>
+    </div>
+
+    <div id="chem-terms-drawer" style="display: none; background: #fff9db; border: 1.5px solid #ffd43b; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;"></div>
+    <div id="chem-content-area"></div>
+  </div>
+
+  <!-- 8. AI 脑洞谐音梗与视觉记忆卡弹窗 -->
+  <div id="mnemonic-modal">
+    <div class="mnemonic-card-content">
+      <button onclick="closeMnemonicModal()" style="position: absolute; right: 18px; top: 18px; background: none; border: none; font-size: 22px; color: #86868b; cursor: pointer; padding: 4px;">✕</button>
+      
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+        <span style="font-size: 24px;">🧠</span>
+        <span id="mnem-tag-badge" style="font-size: 11px; background: #fff3bf; color: #d9480f; padding: 3px 10px; border-radius: 12px; font-weight: 700; border: 1px solid #ffe066;">爆笑空耳速记</span>
+        <span id="mnem-pitch-badge"></span>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #f1f3f5; padding-bottom: 10px; margin-bottom: 12px;">
+        <div>
+          <div id="mnem-kana" style="font-size: 14px; color: #86868b;"></div>
+          <div id="mnem-word" style="font-size: 30px; font-weight: 900; color: #1d1d1f; letter-spacing: 0.5px;"></div>
+          <div id="mnem-trans" style="font-size: 15px; color: #495057; font-weight: 600; margin-top: 2px;"></div>
+        </div>
+        <button class="pill-btn" onclick="playMnemonicAudio()" style="background: #e8f2fc; color: #0071e3; border: 1px solid #b9d9fb; font-weight: 600; padding: 6px 14px; font-size: 13px;">🔊 播放发音</button>
+      </div>
+
+      <!-- 加载动画状态 -->
+      <div id="mnem-loading" style="display: none; text-align: center; padding: 35px 20px; color: #86868b;">
+        <div style="font-size: 28px; animation: spin 1s infinite linear;">⚡️</div>
+        <div style="margin-top: 10px; font-size: 14px; color: #1d1d1f; font-weight: 600;">Gemini 正在头脑风暴离谱谐音梗...</div>
+        <div style="font-size: 12px; color: #86868b; margin-top: 4px;">用最魔性的画面把假名与释义刻进你的 DNA</div>
+      </div>
+
+      <!-- 记忆内容区 -->
+      <div id="mnem-body">
+        <div class="mnemonic-quote-box">
+          <div style="font-size: 11px; font-weight: 800; color: #f59f00; letter-spacing: 1px; margin-bottom: 4px;">⚡️ 离谱谐音空耳口诀</div>
+          <div id="mnem-pun" style="font-weight: 700; font-size: 16px; color: #1d1d1f;"></div>
+        </div>
+
+        <div class="mnemonic-story-box">
+          <div style="font-size: 11px; font-weight: 800; color: #495057; letter-spacing: 1px; margin-bottom: 4px;">🎬 脑洞暴击微剧场</div>
+          <div id="mnem-story"></div>
+        </div>
+
+        <div class="mnemonic-tip-box">
+          <div style="font-size: 11px; font-weight: 800; color: #1971c2; letter-spacing: 1px; margin-bottom: 4px;">🎯 EJU 考场秒杀口诀</div>
+          <div id="mnem-tip"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="shortcut-guide">
+  ⌨️ 快捷键: <strong>R</strong> 重新朗读 | <strong>Enter</strong> 提交/下一题 | <strong>N</strong> 想不出跳过 | <strong>空格</strong> 泛听暂停/翻转卡片 | <strong>1/2/3</strong> 复习评分
+</div>
+
+<!-- A4 导出 & 默写版本配置弹窗 -->
+<div id="export-modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); backdrop-filter:blur(6px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+  <div style="background:#fff; width:100%; max-width:520px; border-radius:18px; padding:24px 26px; box-shadow:0 20px 50px rgba(0,0,0,0.22);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 id="export-modal-title" style="margin:0; font-size:18px; color:#1d1d1f;">🖨️ 选择 A4 导出与默写卷版本</h3>
+      <button class="btn-secondary" onclick="closeExportBookModal()" style="padding:4px 10px;">✕</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+      <label style="display:flex; gap:10px; padding:12px; border:2px solid #0071e3; border-radius:12px; background:#f4f9ff; cursor:pointer;" onclick="highlightExportRadio(this)">
+        <input type="radio" name="export_dict_mode" value="no_cn" checked style="margin-top:3px;">
+        <div><strong>✍️ 无汉语默写版</strong><div style="font-size:12px;color:#666;">看西语/外文词 ➡️ 默写中文释义</div></div>
+      </label>
+      <label style="display:flex; gap:10px; padding:12px; border:1.5px solid #e5e5ea; border-radius:12px; cursor:pointer;" onclick="highlightExportRadio(this)">
+        <input type="radio" name="export_dict_mode" value="no_en" style="margin-top:3px;">
+        <div><strong>📝 无外文拼写版</strong><div style="font-size:12px;color:#666;">看中文释义 ➡️ 默写西语/外文拼写</div></div>
+      </label>
+      <label style="display:flex; gap:10px; padding:12px; border:1.5px solid #e5e5ea; border-radius:12px; cursor:pointer;" onclick="highlightExportRadio(this)">
+        <input type="radio" name="export_dict_mode" value="full" style="margin-top:3px;">
+        <div><strong>📘 完整背诵宝典</strong><div style="font-size:12px;color:#666;">原词 + 音标/词性 + 中文释义 + 例句全显示</div></div>
+      </label>
+    </div>
+    <div id="export-scope-box" style="margin-bottom:18px;">
+      <select id="export-scope-select" style="width:100%; padding:9px 12px; font-size:13px; border-radius:8px; border:1px solid #d1d1d6;">
+        <option value="all">📚 当前语种全部词库</option>
+        <option value="mistakes">🚨 仅导出重点错题本 (星标 / 做错词)</option>
+        <option value="selected">☑️ 仅导出列表中已勾选的单词</option>
+      </select>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button class="btn-secondary" onclick="closeExportBookModal()">取消</button>
+      <button onclick="confirmExportBook()" style="font-weight:700;">🚀 生成 A4 预览与 PDF 卷</button>
+    </div>
+  </div>
+</div>
+
+<!-- ⏱️ 三语学习时长全景统计弹窗 -->
+<div id="time-stats-modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.48); backdrop-filter:blur(6px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+  <div style="background:#fff; width:100%; max-width:660px; max-height:88vh; overflow-y:auto; border-radius:18px; padding:24px 26px; box-shadow:0 22px 60px rgba(0,0,0,0.25);">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e5e5ea; padding-bottom:12px; margin-bottom:16px;">
+      <h3 style="margin:0; font-size:18px;">⏱️ 小米多语种学习时长全景统计</h3>
+      <button class="btn-secondary" onclick="closeTimeStatsModal()" style="padding:5px 11px;">✕</button>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px;">
+      <div style="background:#f0f7ff; border:1px solid #cce3ff; border-radius:12px; padding:12px; text-align:center;">
+        <div style="font-size:12px; color:#0071e3; font-weight:600;">☀️ 今日累计有效学习</div>
+        <div id="ts-card-today" style="font-size:22px; font-weight:800; color:#0071e3; margin-top:4px;">0m 00s</div>
+        <div id="ts-card-today-lang" style="font-size:11px; color:#555; margin-top:3px;">🇪🇸 西语 0秒 · 🇯🇵 日语 0秒 · 🇺🇸 英语 0秒</div>
+      </div>
+      <div style="background:#faf8ff; border:1px solid #e5dbff; border-radius:12px; padding:12px; text-align:center;">
+        <div style="font-size:12px; color:#5f3dc4; font-weight:600;">📅 近 7 天累计投入</div>
+        <div id="ts-card-week" style="font-size:22px; font-weight:800; color:#5f3dc4; margin-top:4px;">0m 00s</div>
+      </div>
+      <div style="background:#fff9db; border:1px solid #ffec99; border-radius:12px; padding:12px; text-align:center;">
+        <div style="font-size:12px; color:#d9480f; font-weight:600;">🏆 历史总计学习时长</div>
+        <div id="ts-card-all" style="font-size:22px; font-weight:800; color:#d9480f; margin-top:4px;">0m 00s</div>
+        <div id="ts-card-all-lang" style="font-size:11px; color:#555; margin-top:3px;">🇪🇸 西语 0秒 · 🇯🇵 日语 0秒 · 🇺🇸 英语 0秒</div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:14px;">📊 各板块时长分布：</strong>
+      <div style="display:flex; gap:6px;">
+        <button id="ts-tab-today" class="pill-btn" style="background:#0071e3;color:#fff;" onclick="switchTimeStatsRange('today')">今日</button>
+        <button id="ts-tab-week" class="pill-btn" onclick="switchTimeStatsRange('week')">近 7 天</button>
+        <button id="ts-tab-all" class="pill-btn" onclick="switchTimeStatsRange('all')">全部</button>
+      </div>
+    </div>
+    <div id="ts-modules-bars" style="background:#fafafc; border:1px solid #e5e5ea; border-radius:12px; padding:14px; margin-bottom:14px;"></div>
+    <div id="ts-daily-trend-list" style="display:flex; flex-wrap:wrap; gap:8px; background:#fafafc; border:1px solid #e5e5ea; border-radius:12px; padding:12px;"></div>
+  </div>
+</div>
+
+<!-- 独立配置中心弹窗：Gemini API Key、西语语音与本机数据备份 -->
+<div id="app-settings-modal" onclick="if(event.target===this)closeAppSettingsModal()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; border-radius:16px; width:100%; max-width:540px; max-height:90vh; overflow-y:auto; padding:22px 24px; box-shadow:0 20px 60px rgba(0,0,0,0.22);">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #ececec; padding-bottom:10px; margin-bottom:14px;">
+      <h3 style="margin:0; font-size:18px;">⚙️ 小米备考台 · 设置与本机备份</h3>
+      <button class="btn-secondary" style="padding:4px 10px;" onclick="closeAppSettingsModal()">✕</button>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label style="display:block; font-weight:700; font-size:14px; margin-bottom:5px;">🔑 Gemini API Key（解锁全部 AI 功能）</label>
+      <div id="cfg-key-current-status" style="font-size:12.5px; margin-bottom:6px; color:#555;">加载中...</div>
+      <div style="display:flex; gap:8px;">
+        <input id="cfg-gemini-key-input" type="password" placeholder="粘贴 Gemini API Key (AIza...)" style="flex:1; padding:9px 12px; border:1.5px solid #d2d2d7; border-radius:8px;">
+        <button id="cfg-key-eye-btn" type="button" class="btn-secondary" onclick="toggleCfgKeyVisibility()">👁️ 显示</button>
+      </div>
+      <div style="font-size:12px; color:#6e6e73; margin-top:5px;">Key 仅保存在你的 iPad 本地 IndexedDB 中，直连 Google API，绝不经过第三方中转。</div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label style="display:block; font-weight:700; font-size:14px; margin-bottom:5px;">🌐 自定义 Gemini API 反代地址（可选）</label>
+      <input id="cfg-proxy-input" type="text" placeholder="留空直连 generativelanguage.googleapis.com，或填反代 https://..." style="width:100%; padding:9px 12px; border:1.5px solid #d2d2d7; border-radius:8px;">
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
+      <div>
+        <label style="display:block; font-weight:700; font-size:13.5px; margin-bottom:5px;">🇪🇸 西班牙语首选口音</label>
+        <select id="cfg-es-accent" style="width:100%; padding:8px 10px;">
+          <option value="es-ES">🇪🇸 西班牙本土 (es-ES)</option>
+          <option value="es-MX">🇲🇽 拉丁美洲 (es-MX)</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block; font-weight:700; font-size:13.5px; margin-bottom:5px;">🔊 离线朗读语速</label>
+        <select id="cfg-tts-rate" style="width:100%; padding:8px 10px;">
+          <option value="0.75">0.75x 慢速精听</option>
+          <option value="0.85">0.85x 稍慢</option>
+          <option value="0.95">0.95x 标准自然</option>
+          <option value="1.1">1.10x 偏快强化</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="background:#f5f5f7; border-radius:10px; padding:12px; margin-bottom:14px;">
+      <div style="font-weight:700; font-size:13.5px; margin-bottom:4px;">💾 iPad 本地词库备份与跨设备迁移</div>
+      <div id="cfg-data-dir-text" style="font-size:12px; color:#555; margin-bottom:10px;"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-secondary" onclick="downloadJsonBackup()">💾 导出完整备份 (.json)</button>
+        <label class="btn-secondary" style="display:inline-flex; align-items:center; cursor:pointer; padding:9px 14px; border-radius:8px; font-size:13.5px; font-weight:500;">
+          📥 导入恢复备份 (.json)
+          <input type="file" accept=".json,application/json" style="display:none;" onchange="handleImportJsonBackup(event)">
+        </label>
+      </div>
+    </div>
+
+    <div style="background:#fff4e6; border:1px solid #ffd8a8; border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:12.5px; color:#862e00; line-height:1.6;">
+      📱 <strong>iPad 变独立桌面 App 方法</strong>：在 Safari 中点右上角 <strong>分享图标 ⬆️</strong> → 选择 <strong>「添加到主屏幕」</strong> → 点右上角「添加」。从此桌面直接全屏打开，<strong>断网也能背词、永不过期！</strong>
+    </div>
+
+    <div id="cfg-save-msg" style="min-height:20px; font-size:13px; font-weight:600; margin-bottom:10px;"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <button type="button" class="btn-secondary" style="color:#c5221f;" onclick="saveAppSettings(true)">清空 Key</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-secondary" onclick="closeAppSettingsModal()">关闭</button>
+        <button type="button" onclick="saveAppSettings(false)" style="padding:8px 20px; font-weight:700;">💾 保存设置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 1. iPad 本地独立离线内核（必须在业务脚本之前加载） -->
+<script src="./static/js/local_db.js"></script>
+<script src="./static/js/local_speech.js"></script>
+<script src="./static/js/local_export.js"></script>
+<script src="./static/js/local_ai.js"></script>
+<script src="./static/js/local_backend.js"></script>
+<!-- 2. 全量三语业务模块 -->
+<script src="./static/js/core.js"></script>
+<script src="./static/js/vocab.js"></script>
+<script src="./static/js/dictation.js"></script>
+<script src="./static/js/oral.js"></script>
+<script src="./static/js/similar_export.js"></script>
+<script src="./static/js/ai_tools.js"></script>
+<script src="./static/js/toeic_cloze.js"></script>
+<script src="./static/js/english_mistakes.js"></script>
+<script src="./static/js/grammar_bank.js"></script>
+<script src="./static/js/grammar_bank_es.js"></script>
+<script src="./static/js/grammar_dojo.js"></script>
+<script src="./static/js/chemistry.js"></script>
+<script src="./static/js/settings.js"></script>
+<script src="./static/js/time_tracker.js"></script>
+</body>
+</html>
